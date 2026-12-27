@@ -1,15 +1,17 @@
-const INBOX_ONLY = true;
+const INBOX_ONLY = false;
 
 function sweep() {
-    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName(SHEET_NAME);
+    const log = ss.getSheetByName(LOG_SHEET_NAME);
 
-    removeQuery("A2:A", 1, sheet);
-    removeQuery("B2:B", 3, sheet);
-    removeQuery("C2:C", 7, sheet);
-    removeQuery("D2:D", 31, sheet);
+    removeQuery("A2:A", 1, sheet, log);
+    removeQuery("B2:B", 3, sheet, log);
+    removeQuery("C2:C", 7, sheet, log);
+    removeQuery("D2:D", 31, sheet, log);
 }
 
-function removeQuery(range, days, sheet) {
+function removeQuery(range, days, sheet, log) {
     const queries = sheet.getRange(range).getDisplayValues().flat().filter(a => a !== '');
 
     const query = queries.map(q => `(${q})`).join(' OR ');
@@ -20,6 +22,7 @@ function removeQuery(range, days, sheet) {
 
     if (threads.length === 0) return;
 
+    logThreads(threads, log);
     trashThreads(threads);
     console.log(`Deleted ${threads.length} items (>${days} day deletion)`);
 }
@@ -31,6 +34,16 @@ function trashThreads(threads) {
         const batch = threads.slice(i, i + BATCH_SIZE);
         GmailApp.moveThreadsToTrash(batch);
     }
+}
+
+function logThreads(threads, log) {
+    const logVals = log.getRange("A1:A").getValues();
+    const logItems = logVals.filter(String).length;
+    const logRange = log.getRange(logItems + 1, 1, threads.length, 3);
+    
+    const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
+    const items = threads.map(t => ([today, t.getMessages()[0].getFrom(), t.getFirstMessageSubject()]));
+    logRange.setValues(items);
 }
 
 function getDateDaysBefore(daysBefore) {
