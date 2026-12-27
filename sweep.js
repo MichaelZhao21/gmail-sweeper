@@ -1,4 +1,4 @@
-const INBOX_ONLY = false;
+const INBOX_ONLY = true;
 
 function sweep() {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
